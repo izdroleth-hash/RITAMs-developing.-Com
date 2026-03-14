@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Engine | Build for Developers</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.0.0/index.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.0/index.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        brand: {
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            900: '#1e1b4b',
+                        },
+                        accent: {
+                            400: '#22d3ee',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(99, 102, 241, 0.5)' },
+                            '100%': { boxShadow: '0 0 20px rgba(99, 102, 241, 0.8)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .code-glow {
+            text-shadow: 0 0 10px rgba(99, 102, 241, 0.5);
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569; 
+        }
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .typing-cursor::after {
+            content: '|';
+            animation: blink 1s infinite;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0; }
+        }
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .game-canvas {
+            image-rendering: pixelated;
+        }
+    </style>
+</head>
+<body class="antialiased overflow-x-hidden">
+
+    <!-- Navbar -->
+    <nav id="navbar" class="fixed w-full z-50 glass-panel border-b border-white/5 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 cursor-pointer" onclick="scrollToSection('hero')">
+                        <span class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-500 to-accent-400 hover:animate-glow">
+                            NEXUS
+                        </span>
+                    </div>
+                    <div class="hidden md:block">
+                        <div class="ml-10 flex items-baseline space-x-4">
+                            <a href="#" class="nav-link hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors" data-section="features">Engine</a>
+                            <a href="#" class="nav-link hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors" data-section="docs">Docs</a>
+                            <a href="#" class="nav-link hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors" data-section="showcase">Showcase</a>
+                            <a href="#" class="nav-link hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium transition-colors" data-section="community">Community</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button id="themeToggle" class="p-2 rounded-lg hover:bg-white/10 transition-colors" title="Toggle Theme">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                        </svg>
+                    </button>
+                    <button id="getStartedBtn" class="bg-brand-600 hover:bg-brand-500 text-white px-4 py-2 rounded-md text-sm font-medium transition-all shadow-lg shadow-brand-500/20 hover:shadow-brand-500/40">
+                        Get Started
+                    </button>
+                    <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-white/10">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden glass-panel border-t border-white/5">
+            <div class="px-4 py-4 space-y-2">
+                <a href="#" class="block hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium">Engine</a>
+                <a href="#" class="block hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium">Docs</a>
+                <a href="#" class="block hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium">Showcase</a>
+                <a href="#" class="block hover:bg-white/10 px-3 py-2 rounded-md text-sm font-medium">Community</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <div id="hero" class="relative pt-32 pb-20 sm:pt-40 sm:pb-24 overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <img src="https://image.qwenlm.ai/public_source/071ab4c7-51cf-4682-aed8-c99c667000f9/1aa7d8e0c-59f9-472d-a90b-6c829a1753df.png" alt="Background" class="w-full h-full object-cover opacity-20">
+            <div class="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-[#0f172a]/80 to-transparent"></div>
+            <div id="particles" class="absolute inset-0 z-0"></div>
+        </div>
+
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="inline-flex items-center px-3 py-1 rounded-full border border-brand-500/30 bg-brand-500/10 text-brand-400 text-xs font-medium mb-8 animate-pulse-slow cursor-pointer hover:bg-brand-500/20 transition-colors" id="versionBadge">
+                <span class="flex h-2 w-2 rounded-full bg-brand-400 mr-2"></span>
+                v2.8.1 Stable Release Available
+            </div>
+            
+            <h1 class="text-5xl md:text-7xl font-extrabold tracking-tight mb-6 reveal">
+                Code the <span id="typingText" class="text-transparent bg-clip-text bg-gradient-to-r from-brand-500 to-accent-400 typing-cursor"></span>
+            </h1>
+            
+            <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-400 mb-10 reveal">
+                The open-source game engine built for modern web developers. 
+                TypeScript-first, WebGL-optimized, and ready for production.
+            </p>
+            
+            <div class="flex justify-center gap-4 reveal">
+                <button id="watchDemoBtn" class="px-8 py-4 bg-brand-600 hover:bg-brand-500 rounded-lg font-bold text-lg transition-all transform hover:scale-105 shadow-xl shadow-brand-500/25 flex items-center group">
+                    <svg class="w-5 h-5 mr-2 group-hover:animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Watch Demo
+                </button>
+                <button id="installBtn" class="px-8 py-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg font-bold text-lg transition-all flex items-center group">
+                    <svg class="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+                    <span id="installText">npm install nexus</span>
+                </button>
+            </div>
+
+            <!-- Interactive Mini Game Demo -->
+            <div class="mt-16 reveal">
+                <div class="glass-panel rounded-2xl p-6 max-w-4xl mx-auto">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-white">Live Demo</h3>
+                        <div class="flex space-x-2">
+                            <button id="startGameBtn" class="px-4 py-2 bg-green-600 hover:bg-green-500 rounded text-sm font-medium transition-colors">Start</button>
+                            <button id="resetGameBtn" class="px-4 py-2 bg-red-600 hover:bg-red-500 rounded text-sm font-medium transition-colors">Reset</button>
+                        </div>
+                    </div>
+                    <canvas id="gameCanvas" class="game-canvas w-full h-64 bg-slate-900 rounded-lg border border-slate-700" width="800" height="400"></canvas>
+                    <div class="mt-4 flex justify-between items-center">
+                        <div class="text-slate-400 text-sm">
+                            Score: <span id="scoreDisplay" class="text-brand-400 font-bold">0</span>
+                        </div>
+                        <div class="text-slate-400 text-sm">
+                            Controls: <span class="text-accent-400">← →</span> to move, <span class="text-accent-400">Space</span> to jump
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Grid -->
+    <div id="features" class="py-24 bg-slate-900 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16 reveal">
+                <h2 class="text-3xl font-bold text-white sm:text-4xl">Built for the Modern Stack</h2>
+                <p class="mt-4 text-lg text-slate-400">Everything you need to ship high-performance games.</p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="glass-panel p-8 rounded-2xl hover:bg-slate-800/50 transition-all duration-300 group cursor-pointer reveal feature-card" data-feature="1">
+                    <div class="w-12 h-12 bg-brand-500/20 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">TypeScript Native</h3>
+                    <p class="text-slate-400">Full type safety out of the box. Autocomplete for your game logic, physics, and rendering pipelines.</p>
+                    <button class="mt-4 text-brand-400 hover:text-brand-300 text-sm font-medium flex items-center group/btn">
+                        Learn more <svg class="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </button>
+                </div>
+
+                <div class="glass-panel p-8 rounded-2xl hover:bg-slate-800/50 transition-all duration-300 group cursor-pointer reveal feature-card" data-feature="2">
+                    <div class="w-12 h-12 bg-accent-400/20 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">WebGL 2.0 Optimized</h3>
+                    <p class="text-slate-400">Squeeze every frame out of the browser. Our renderer automatically batches draw calls for 60+ FPS.</p>
+                    <button class="mt-4 text-accent-400 hover:text-accent-300 text-sm font-medium flex items-center group/btn">
+                        Learn more <svg class="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </button>
+                </div>
+
+                <div class="glass-panel p-8 rounded-2xl hover:bg-slate-800/50 transition-all duration-300 group cursor-pointer reveal feature-card" data-feature="3">
+                    <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-3">Asset Pipeline</h3>
+                    <p class="text-slate-400">Drag and drop your assets. We handle compression, texture atlasing, and audio optimization automatically.</p>
+                    <button class="mt-4 text-purple-400 hover:text-purple-300 text-sm font-medium flex items-center group/btn">
+                        Learn more <svg class="w-4 h-4 ml-1 group-hover/btn:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Code Demo Section -->
+    <div id="docs" class="py-24 bg-[#0f172a] overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-12">
+            <div class="lg:w-1/2 reveal">
+                <h2 class="text-3xl font-bold text-white mb-6">Declarative Game Logic</h2>
+                <p class="text-slate-400 text-lg mb-8">
+                    Stop wrestling with complex engine architectures. Nexus uses a component-based system that feels like writing React, but runs at native speeds.
+                </p>
+                <ul class="space-y-4">
+                    <li class="flex items-center text-slate-300 cursor-pointer hover:text-white transition-colors feature-item">
+                        <svg class="w-5 h-5 text-green-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Hot Module Replacement (HMR)
+                    </li>
+                    <li class="flex items-center text-slate-300 cursor-pointer hover:text-white transition-colors feature-item">
+                        <svg class="w-5 h-5 text-green-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Built-in Physics Engine
+                    </li>
+                    <li class="flex items-center text-slate-300 cursor-pointer hover:text-white transition-colors feature-item">
+                        <svg class="w-5 h-5 text-green-400 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                        Entity Component System (ECS)
+                    </li>
+                </ul>
+                <button id="copyCodeBtn" class="mt-8 px-6 py-3 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg font-medium transition-all flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    <span id="copyText">Copy Code</span>
+                </button>
+            </div>
+            
+            <div class="lg:w-1/2 w-full reveal">
+                <div class="rounded-xl overflow-hidden shadow-2xl border border-slate-700 bg-[#1e1e1e]">
+                    <div class="flex items-center px-4 py-2 bg-[#252526] border-b border-[#333]">
+                        <div class="flex space-x-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500"></div>
+                        </div>
+                        <div class="ml-4 text-xs text-slate-400 font-mono">PlayerController.ts</div>
+                        <button id="runCodeBtn" class="ml-auto px-3 py-1 bg-green-600 hover:bg-green-500 rounded text-xs font-medium transition-colors flex items-center">
+                            <svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            Run
+                        </button>
+                    </div>
+                    <div class="p-6 overflow-x-auto">
+<pre class="font-mono text-sm leading-relaxed" id="codeBlock">
+<span class="text-purple-400">import</span> { Component, Entity } <span class="text-purple-400">from</span> <span class="text-green-400">'@nexus/core'</span>;
+<span class="text-purple-400">import</span> { PhysicsBody } <span class="text-purple-400">from</span> <span class="text-green-400">'@nexus/physics'</span>;
+
+<span class="text-blue-400">export class</span> <span class="text-yellow-300">Player</span> <span class="text-blue-400">extends</span> <span class="text-yellow-300">Entity</span> {
+  <span class="text-blue-400">constructor</span>() {
+    <span class="text-blue-400">super</span>({
+      <span class="text-orange-300">components</span>: [
+        <span class="text-blue-400">new</span> <span class="text-yellow-300">Sprite</span>(<span class="text-green-400">'hero.png'</span>),
+        <span class="text-blue-400">new</span> <span class="text-yellow-300">PhysicsBody</span>({ mass: <span class="text-orange-300">10</span> }),
+        <span class="text-blue-400">new</span> <span class="text-yellow-300">InputHandler</span>()
+      ]
+    });
+  }
+
+  <span class="text-blue-400">update</span>(dt: <span class="text-blue-400">number</span>) {
+    <span class="text-slate-500">// Move player based on input</span>
+    <span class="text-blue-400">if</span> (this.input.isPressed(<span class="text-green-400">'SPACE'</span>)) {
+      this.physics.applyForce(<span class="text-orange-300">0</span>, -<span class="text-orange-300">500</span>);
+    }
+  }
+}
+</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Showcase Section -->
+    <div id="showcase" class="py-24 bg-slate-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-end mb-12 reveal">
+                <div>
+                    <h2 class="text-3xl font-bold text-white">Made with Nexus</h2>
+                    <p class="mt-2 text-slate-400">Games built by our community.</p>
+                </div>
+                <a href="#" class="text-brand-400 hover:text-brand-300 font-medium flex items-center group">
+                    View All Projects <svg class="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path></svg>
+                </a>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <div class="group relative rounded-xl overflow-hidden cursor-pointer reveal showcase-card" data-game="1">
+                    <div class="aspect-w-16 aspect-h-9 w-full overflow-hidden bg-slate-800">
+                        <img src="https://image.qwenlm.ai/public_source/071ab4c7-51cf-4682-aed8-c99c667000f9/16f651d09-7fc8-4acd-a652-f7159ceacc59.png" alt="Neon Drift" class="w-full h-64 object-cover object-center group-hover:scale-105 transition-transform duration-300">
+                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent opacity-100"></div>
+                    <div class="absolute bottom-0 p-6">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="px-2 py-1 text-xs font-semibold bg-cyan-500/20 text-cyan-300 rounded">Racing</span>
+                            <span class="px-2 py-1 text-xs font-semibold bg-purple-500/20 text-purple-300 rounded">WebGL</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Neon Drift</h3>
+                        <p class="text-slate-300 text-sm mt-1">High-octane cyberpunk racing with procedural tracks.</p>
+                        <button class="mt-3 px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded text-sm font-medium transition-colors opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all">Play Now</button>
+                    </div>
+                </div>
+
+                <div class="group relative rounded-xl overflow-hidden cursor-pointer reveal showcase-card" data-game="2">
+                    <div class="aspect-w-16 aspect-h-9 w-full overflow-hidden bg-slate-800">
+                        <img src="https://image.qwenlm.ai/public_source/071ab4c7-51cf-4682-aed8-c99c667000f9/1f07daae8-84a6-4c1e-9068-398c57c29221.png" alt="Aetheria" class="w-full h-64 object-cover object-center group-hover:scale-105 transition-transform duration-300">
+                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent opacity-100"></div>
+                    <div class="absolute bottom-0 p-6">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="px-2 py-1 text-xs font-semibold bg-green-500/20 text-green-300 rounded">RPG</span>
+                            <span class="px-2 py-1 text-xs font-semibold bg-blue-500/20 text-blue-300 rounded">3D</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Aetheria Chronicles</h3>
+                        <p class="text-slate-300 text-sm mt-1">Open world fantasy RPG with dynamic lighting.</p>
+                        <button class="mt-3 px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded text-sm font-medium transition-colors opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all">Play Now</button>
+                    </div>
+                </div>
+
+                <div class="group relative rounded-xl overflow-hidden cursor-pointer reveal showcase-card" data-game="3">
+                    <div class="aspect-w-16 aspect-h-9 w-full overflow-hidden bg-slate-800">
+                        <img src="https://image.qwenlm.ai/public_source/071ab4c7-51cf-4682-aed8-c99c667000f9/1b8974191-48a2-44c4-a544-5f173b002f64.png" alt="Block Jumper" class="w-full h-64 object-cover object-center group-hover:scale-105 transition-transform duration-300">
+                    </div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent opacity-100"></div>
+                    <div class="absolute bottom-0 p-6">
+                        <div class="flex items-center space-x-2 mb-2">
+                            <span class="px-2 py-1 text-xs font-semibold bg-yellow-500/20 text-yellow-300 rounded">Platformer</span>
+                            <span class="px-2 py-1 text-xs font-semibold bg-pink-500/20 text-pink-300 rounded">2D</span>
+                        </div>
+                        <h3 class="text-xl font-bold text-white">Block Jumper</h3>
+                        <p class="text-slate-300 text-sm mt-1">Retro-style precision platformer with physics puzzles.</p>
+                        <button class="mt-3 px-4 py-2 bg-brand-600 hover:bg-brand-500 rounded text-sm font-medium transition-colors opacity-0 group-hover:opacity-100 transform translate-y-2 group-hover:translate-y-0 transition-all">Play Now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Newsletter Section -->
+    <div id="community" class="py-24 bg-brand-900 relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
+        <div class="relative max-w-4xl mx-auto px-4 text-center reveal">
+            <h2 class="text-3xl font-bold text-white mb-6">Stay Updated</h2>
+            <p class="text-brand-200 text-lg mb-8">Join 15,000+ developers creating the future of web gaming.</p>
+            <form id="newsletterForm" class="flex flex-col sm:flex-row gap-4 max-w-lg mx-auto">
+                <input type="email" id="emailInput" placeholder="Enter your email" class="flex-1 px-6 py-4 bg-white/10 border border-white/20 rounded-lg text-white placeholder-brand-200 focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent transition-all" required>
+                <button type="submit" class="px-8 py-4 bg-white text-brand-900 font-bold rounded-lg hover:bg-slate-100 transition-colors flex items-center justify-center">
+                    <span id="submitText">Subscribe</span>
+                    <svg id="submitIcon" class="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                </button>
+            </form>
+            <div id="formMessage" class="mt-4 text-green-400 hidden"></div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-950 border-t border-slate-800 pt-16 pb-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+                <div>
+                    <h4 class="text-white font-bold mb-4">Product</h4>
+                    <ul class="space-y-2 text-slate-400 text-sm">
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Features</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Integrations</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Pricing</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Changelog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-4">Resources</h4>
+                    <ul class="space-y-2 text-slate-400 text-sm">
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Documentation</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">API Reference</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Community Guides</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Blog</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-4">Company</h4>
+                    <ul class="space-y-2 text-slate-400 text-sm">
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">About</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Careers</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Legal</a></li>
+                        <li><a href="#" class="hover:text-brand-400 transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-white font-bold mb-4">Connect</h4>
+                    <div class="flex space-x-4">
+                        <a href="#" class="text-slate-400 hover:text-white transition-colors">
+                            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"></path></svg>
+                        </a>
+                        <a href="#" class="text-slate-400 hover:text-white transition-colors">
+                            <svg class="h-6 w-6" fill="currentColor" viewBox="0 0 24 24"><path d="M8.29 20.251c7.547 0 11.675-6.253 11.675-11.675 0-.178 0-.355-.012-.53A8.348 8.348 0 0022 5.92a8.19 8.19 0 01-2.357.646 4.118 4.118 0 001.804-2.27 8.224 8.224 0 01-2.605.996 4.107 4.107 0 00-6.993 3.743 11.65 11.65 0 01-8.457-4.287 4.106 4.106 0 001.27 5.477A4.072 4.072 0 012.8 9.713v.052a4.105 4.105 0 003.292 4.022 4.095 4.095 0 01-1.853.07 4.108 4.108 0 003.834 2.85A8.233 8.233 0 012 18.407a11.616 11.616 0 006.29 1.84"></path></svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="border-t border-slate-800 pt-8 flex flex-col md:flex-row justify-between items-center">
+                <p class="text-slate-500 text-sm">© 2023 Nexus Engine Inc. All rights reserved.</p>
+                <div class="flex space-x-6 mt-4 md:mt-0">
+                    <a href="#" class="text-slate-500 hover:text-slate-400 text-sm transition-colors">Privacy Policy</a>
+                    <a href="#" class="text-slate-500 hover:text-slate-400 text-sm transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modal -->
+    <div id="modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" id="modalBackdrop"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-4">
+            <div class="glass-panel rounded-2xl p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto transform scale-95 opacity-0 transition-all duration-300" id="modalContent">
+                <button id="closeModal" class="absolute top-4 right-4 p-2 hover:bg-white/10 rounded-lg transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                <div id="modalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 transform translate-y-20 opacity-0 transition-all duration-300">
+        <div class="glass-panel px-6 py-4 rounded-lg flex items-center space-x-3">
+            <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+            <span id="toastMessage" class="text-white">Success!</span>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const navbar = document.getElementById('navbar');
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const mobileMenu = document.getElementById('mobileMenu');
+        const typingText = document.getElementById('typingText');
+        const installBtn = document.getElementById('installBtn');
+        const installText = document.getElementById('installText');
+        const watchDemoBtn = document.getElementById('watchDemoBtn');
+        const startGameBtn = document.getElementById('startGameBtn');
+        const resetGameBtn = document.getElementById('resetGameBtn');
+        const gameCanvas = document.getElementById('gameCanvas');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const copyCodeBtn = document.getElementById('copyCodeBtn');
+        const copyText = document.getElementById('copyText');
+        const runCodeBtn = document.getElementById('runCodeBtn');
+        const newsletterForm = document.getElementById('newsletterForm');
+        const emailInput = document.getElementById('emailInput');
+        const submitText = document.getElementById('submitText');
+        const formMessage = document.getElementById('formMessage');
+        const modal = document.getElementById('modal');
+        const modalBackdrop = document.getElementById('modalBackdrop');
+        const modalContent = document.getElementById('modalContent');
+        const modalBody = document.getElementById('modalBody');
+        const closeModal = document.getElementById('closeModal');
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const particles = document.getElementById('particles');
+        const getStartedBtn = document.getElementById('getStartedBtn');
+        const themeToggle = document.getElementById('themeToggle');
+
+        // Typing Animation
+        const phrases = ['Impossible', 'Future', 'Next Level', 'Amazing'];
+        let phraseIndex = 0;
+        let charIndex = 0;
+        let isDeleting = false;
+
+        function typeText() {
+            const currentPhrase = phrases[phraseIndex];
+            
+            if (isDeleting) {
+                typingText.textContent = currentPhrase.substring(0, charIndex - 1);
+                charIndex--;
+            } else {
+                typingText.textContent = currentPhrase.substring(0, charIndex + 1);
+                charIndex++;
+            }
+
+            let typeSpeed = isDeleting ? 50 : 100;
+
+            if (!isDeleting && charIndex === currentPhrase.length) {
+                typeSpeed = 2000;
+                isDeleting = true;
+            } else if (isDeleting && charIndex === 0) {
+                isDeleting = false;
+                phraseIndex = (phraseIndex + 1) % phrases.length;
+                typeSpeed = 500;
+            }
+
+            setTimeout(typeText, typeSpeed);
+        }
+
+        typeText();
+
+        // Scroll Animation
+        function revealOnScroll() {
+            const reveals = document.querySelectorAll('.reveal');
+            reveals.forEach(element => {
+                const windowHeight = window.innerHeight;
+                const elementTop = element.getBoundingClientRect().top;
+                const elementVisible = 150;
+
+                if (elementTop < windowHeight - elementVisible) {
+                    element.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll();
+
+        // Navbar Scroll Effect
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('bg-slate-900/95');
+                navbar.classList.remove('glass-panel');
+            } else {
+                navbar.classList.remove('bg-slate-900/95');
+                navbar.classList.add('glass-panel');
+            }
+        });
+
+        // Mobile Menu Toggle
+        mobileMenuBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+        });
+
+        // Particle System
+        function createParticle() {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.background = `rgba(99, 102, 241, ${Math.random() * 0.5 + 0.2})`;
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.top = '100%';
+            particles.appendChild(particle);
+
+            const animation = particle.animate([
+                { transform: 'translateY(0) rotate(0deg)', opacity: 1 },
+                { transform: `translateY(-${window.innerHeight}px) rotate(${Math.random() * 360}deg)`, opacity: 0 }
+            ], {
+                duration: Math.random() * 3000 + 3000,
+                easing: 'linear'
+            });
+
+            animation.onfinish = () => particle.remove();
+        }
+
+        setInterval(createParticle, 200);
+
+        // Mini Game
+        const ctx = gameCanvas.getContext('2d');
+        let gameRunning = false;
+        let score = 0;
+        let player = { x: 50, y: 300, width: 30, height: 30, velocityY: 0, jumping: false };
+        let obstacles = [];
+        let keys = {};
+
+        function initGame() {
+            player = { x: 50, y: 300, width: 30, height: 30, velocityY: 0, jumping: false };
+            obstacles = [];
+            score = 0;
+            scoreDisplay.textContent = score;
+        }
+
+        function spawnObstacle() {
+            obstacles.push({
+                x: gameCanvas.width,
+                y: 330,
+                width: 20,
+                height: 40,
+                speed: 5 + score * 0.5
+            });
+        }
+
+        function updateGame() {
+            if (!gameRunning) return;
+
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+
+            // Draw ground
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, 370, gameCanvas.width, 30);
+
+            // Update player
+            if (keys[' '] || keys['Space']) {
+                if (!player.jumping) {
+                    player.velocityY = -12;
+                    player.jumping = true;
+                }
+            }
+
+            player.velocityY += 0.6;
+            player.y += player.velocityY;
+
+            if (player.y > 300) {
+                player.y = 300;
+                player.velocityY = 0;
+                player.jumping = false;
+            }
+
+            // Draw player
+            ctx.fillStyle = '#6366f1';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Update obstacles
+            if (Math.random() < 0.02) {
+                spawnObstacle();
+            }
+
+            obstacles.forEach((obstacle, index) => {
+                obstacle.x -= obstacle.speed;
+
+                // Draw obstacle
+                ctx.fillStyle = '#ef4444';
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+
+                // Collision detection
+                if (
+                    player.x < obstacle.x + obstacle.width &&
+                    player.x + player.width > obstacle.x &&
+                    player.y < obstacle.y + obstacle.height &&
+                    player.y + player.height > obstacle.y
+                ) {
+                    gameRunning = false;
+                    showToast('Game Over! Score: ' + score);
+                }
+
+                // Remove off-screen obstacles and increase score
+                if (obstacle.x + obstacle.width < 0) {
+                    obstacles.splice(index, 1);
+                    score++;
+                    scoreDisplay.textContent = score;
+                }
+            });
+
+            requestAnimationFrame(updateGame);
+        }
+
+        function drawGame() {
+            ctx.clearRect(0, 0, gameCanvas.width, gameCanvas.height);
+            
+            // Draw ground
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, 370, gameCanvas.width, 30);
+
+            // Draw player
+            ctx.fillStyle = '#6366f1';
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+
+            // Draw obstacles
+            ctx.fillStyle = '#ef4444';
+            obstacles.forEach(obstacle => {
+                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
+            });
+        }
+
+        startGameBtn.addEventListener('click', () => {
+            if (!gameRunning) {
+                gameRunning = true;
+                initGame();
+                updateGame();
+            }
+        });
+
+        resetGameBtn.addEventListener('click', () => {
+            gameRunning = false;
+            initGame();
+            drawGame();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+            if (e.key === ' ' && gameCanvas.contains(document.activeElement)) {
+                e.preventDefault();
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Install Button Copy
+        installBtn.addEventListener('click', () => {
+            navigator.clipboard.writeText('npm install @nexus/engine');
+            const originalText = installText.textContent;
+            installText.textContent = 'Copied!';
+            installBtn.classList.add('bg-green-600');
+            installBtn.classList.remove('bg-slate-800');
+            
+            setTimeout(() => {
+                installText.textContent = originalText;
+                installBtn.classList.remove('bg-green-600');
+                installBtn.classList.add('bg-slate-800');
+            }, 2000);
+        });
+
+        // Copy Code Button
+        copyCodeBtn.addEventListener('click', () => {
+            const code = document.getElementById('codeBlock').textContent;
+            navigator.clipboard.writeText(code);
+            const originalText = copyText.textContent;
+            copyText.textContent = 'Copied!';
+            copyCodeBtn.classList.add('bg-green-600');
+            copyCodeBtn.classList.remove('bg-slate-800');
+            
+            setTimeout(() => {
+                copyText.textContent = originalText;
+                copyCodeBtn.classList.remove('bg-green-600');
+                copyCodeBtn.classList.add('bg-slate-800');
+            }, 2000);
+        });
+
+        // Run Code Button
+        runCodeBtn.addEventListener('click', () => {
+            showToast('Code compiled successfully! ✓');
+            runCodeBtn.innerHTML = '<svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Run';
+            runCodeBtn.classList.add('bg-green-600');
+            runCodeBtn.classList.remove('bg-green-600');
+            
+            setTimeout(() => {
+                runCodeBtn.innerHTML = '<svg class="w-3 h-3 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Run';
+            }, 2000);
+        });
+
+        // Watch Demo Button
+        watchDemoBtn.addEventListener('click', () => {
+            openModal(`
+                <h2 class="text-2xl font-bold text-white mb-4">Nexus Engine Demo</h2>
+                <div class="aspect-video bg-slate-800 rounded-lg flex items-center justify-center mb-4">
+                    <svg class="w-16 h-16 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                </div>
+                <p class="text-slate-400">Watch how easy it is to build games with Nexus Engine. This 5-minute tutorial covers the basics.</p>
+            `);
+        });
+
+        // Newsletter Form
+        newsletterForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = emailInput.value;
+            
+            submitText.textContent = 'Subscribing...';
+            submitText.parentElement.disabled = true;
+
+            setTimeout(() => {
+                submitText.textContent = 'Subscribe';
+                submitText.parentElement.disabled = false;
+                emailInput.value = '';
+                formMessage.textContent = 'Thanks for subscribing! Check your email for confirmation.';
+                formMessage.classList.remove('hidden');
+                showToast('Welcome to Nexus! 🎮');
+                
+                setTimeout(() => {
+                    formMessage.classList.add('hidden');
+                }, 5000);
+            }, 1500);
+        });
+
+        // Modal Functions
+        function openModal(content) {
+            modalBody.innerHTML = content;
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.classList.remove('scale-95', 'opacity-0');
+                modalContent.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeModalFunc() {
+            modalContent.classList.remove('scale-100', 'opacity-100');
+            modalContent.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        closeModal.addEventListener('click', closeModalFunc);
+        modalBackdrop.addEventListener('click', closeModalFunc);
+
+        // Toast Notification
+        function showToast(message) {
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // Get Started Button
+        getStartedBtn.addEventListener('click', () => {
+            openModal(`
+                <h2 class="text-2xl font-bold text-white mb-4">Get Started with Nexus</h2>
+                <div class="space-y-4">
+                    <div class="glass-panel p-4 rounded-lg">
+                        <h3 class="font-bold text-brand-400 mb-2">1. Install</h3>
+                        <code class="bg-slate-800 px-3 py-2 rounded text-sm font-mono">npm install @nexus/engine</code>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg">
+                        <h3 class="font-bold text-brand-400 mb-2">2. Create Project</h3>
+                        <code class="bg-slate-800 px-3 py-2 rounded text-sm font-mono">npx nexus create my-game</code>
+                    </div>
+                    <div class="glass-panel p-4 rounded-lg">
+                        <h3 class="font-bold text-brand-400 mb-2">3. Start Developing</h3>
+                        <code class="bg-slate-800 px-3 py-2 rounded text-sm font-mono">cd my-game && npm run dev</code>
+                    </div>
+                </div>
+                <button class="mt-6 w-full px-6 py-3 bg-brand-600 hover:bg-brand-500 rounded-lg font-bold transition-colors" onclick="closeModalFunc()">
+                    Start Building
+                </button>
+            `);
+        });
+
+        // Theme Toggle (Visual only for demo)
+        let isDark = true;
+        themeToggle.addEventListener('click', () => {
+            isDark = !isDark;
+            if (!isDark) {
+                document.body.classList.remove('bg-[#0f172a]');
+                document.body.classList.add('bg-slate-100');
+                document.body.classList.remove('text-[#f8fafc]');
+                document.body.classList.add('text-slate-900');
+            } else {
+                document.body.classList.add('bg-[#0f172a]');
+                document.body.classList.remove('bg-slate-100');
+                document.body.classList.add('text-[#f8fafc]');
+                document.body.classList.remove('text-slate-900');
+            }
+            showToast(isDark ? 'Dark mode enabled' : 'Light mode enabled');
+        });
+
+        // Feature Cards Click
+        document.querySelectorAll('.feature-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const feature = card.dataset.feature;
+                const features = {
+                    '1': { title: 'TypeScript Native', desc: 'Full type safety with autocomplete for game logic, physics, and rendering.' },
+                    '2': { title: 'WebGL 2.0', desc: 'Optimized renderer that batches draw calls for 60+ FPS performance.' },
+                    '3': { title: 'Asset Pipeline', desc: 'Automatic compression, texture atlasing, and audio optimization.' }
+                };
+                openModal(`
+                    <h2 class="text-2xl font-bold text-white mb-4">${features[feature].title}</h2>
+                    <p class="text-slate-400 mb-6">${features[feature].desc}</p>
+                    <div class="glass-panel p-4 rounded-lg">
+                        <h3 class="font-bold text-brand-400 mb-2">Key Benefits</h3>
+                        <ul class="space-y-2 text-slate-300">
+                            <li class="flex items-center"><svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Improved developer experience</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Better performance</li>
+                            <li class="flex items-center"><svg class="w-5 h-5 text-green-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Easy to learn</li>
+                        </ul>
+                    </div>
+                `);
+            });
+        });
+
+        // Showcase Cards Click
+        document.querySelectorAll('.showcase-card').forEach(card => {
+            card.addEventListener('click', () => {
+                const games = {
+                    '1': { title: 'Neon Drift', desc: 'High-octane cyberpunk racing with procedural tracks.', tags: ['Racing', 'WebGL'] },
+                    '2': { title: 'Aetheria Chronicles', desc: 'Open world fantasy RPG with dynamic lighting.', tags: ['RPG', '3D'] },
+                    '3': { title: 'Block Jumper', desc: 'Retro-style precision platformer with physics puzzles.', tags: ['Platformer', '2D'] }
+                };
+                const game = games[card.dataset.game];
+                openModal(`
+                    <h2 class="text-2xl font-bold text-white mb-4">${game.title}</h2>
+                    <img src="${card.querySelector('img').src}" class="w-full h-48 object-cover rounded-lg mb-4">
+                    <div class="flex space-x-2 mb-4">
+                        ${game.tags.map(tag => `<span class="px-3 py-1 bg-brand-500/20 text-brand-300 rounded-full text-sm">${tag}</span>`).join('')}
+                    </div>
+                    <p class="text-slate-400 mb-6">${game.desc}</p>
+                    <button class="w-full px-6 py-3 bg-brand-600 hover:bg-brand-500 rounded-lg font-bold transition-colors">
+                        Play Now
+                    </button>
+                `);
+            });
+        });
+
+        // Smooth Scroll
+        function scrollToSection(id) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                const section = link.dataset.section;
+                const sectionMap = {
+                    'features': 'features',
+                    'docs': 'docs',
+                    'showcase': 'showcase',
+                    'community': 'community'
+                };
+                scrollToSection(sectionMap[section]);
+            });
+        });
+
+        // Initialize game canvas
+        drawGame();
+    </script>
+</body>
+</html>
+
